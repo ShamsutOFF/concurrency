@@ -2,20 +2,39 @@ package main
 
 import (
 	"fmt"
+	"math/rand/v2"
 )
 
-//TIP <p>To run your code, right-click the code and select <b>Run</b>.</p> <p>Alternatively, click
-// the <icon src="AllIcons.Actions.Execute"/> icon in the gutter and select the <b>Run</b> menu item from here.</p>
+func producer(ch chan<- int) {
+	for i := 0; i < 10; i++ {
+		num := randRange(0, 100)
+		ch <- num
+	}
+	close(ch) // сигнал о завершении передачи данных
+}
+
+func square(in <-chan int, out chan<- int) {
+	for num := range in {
+		out <- num * num
+	}
+	close(out) // сигнал о завершении передачи квадратов
+}
 
 func main() {
-	//TIP <p>Press <shortcut actionId="ShowIntentionActions"/> when your caret is at the underlined text
-	// to see how GoLand suggests fixing the warning.</p><p>Alternatively, if available, click the lightbulb to view possible fixes.</p>
-	s := "gopher"
-	fmt.Println("Hello and welcome, %s!", s)
+	numCh := make(chan int)
+	squareCh := make(chan int)
 
-	for i := 1; i <= 5; i++ {
-		//TIP <p>To start your debugging session, right-click your code in the editor and select the Debug option.</p> <p>We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-		// for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.</p>
-		fmt.Println("i =", 100/i)
+	go producer(numCh)
+	go square(numCh, squareCh)
+
+	var results []int
+	for sq := range squareCh {
+		results = append(results, sq)
 	}
+
+	fmt.Println("Квадраты чисел:", results)
+}
+
+func randRange(min, max int) int {
+	return rand.IntN(max-min) + min
 }
